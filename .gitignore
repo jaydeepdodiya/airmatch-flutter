@@ -39,3 +39,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 /android/local.properties
+
+# Firebase (added by FlutterFire CLI)
+**/google-services.json
+**/GoogleService-Info.plist
