@@ -21,4 +21,7 @@ abstract class AuthRepository {
   Future<void> signOut();
 
   Future<void> syncProfileToBackend();
+
+  /// Local dev only — pairs with backend `SKIP_AUTH=true`.
+  Future<AuthUser> signInAsDemo();
 }

@@ -47,6 +47,10 @@ final class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
 }
 
+final class AuthDevBypassRequested extends AuthEvent {
+  const AuthDevBypassRequested();
+}
+
 final class _AuthUserChanged extends AuthEvent {
   const _AuthUserChanged(this.user);
 

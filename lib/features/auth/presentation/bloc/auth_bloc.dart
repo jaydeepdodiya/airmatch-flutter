@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../config/env_config.dart';
 import '../../domain/entities/auth_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/sign_in_with_email.dart';
@@ -33,6 +34,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthEmailSignInRequested>(_onEmailSignIn);
     on<AuthEmailSignUpRequested>(_onEmailSignUp);
     on<AuthSignOutRequested>(_onSignOut);
+    on<AuthDevBypassRequested>(_onDevBypass);
     on<_AuthUserChanged>(_onUserChanged);
   }
 
@@ -43,6 +45,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final SignOut _signOut;
   final bool _firebaseReady;
   StreamSubscription<AuthUser?>? _authSubscription;
+  bool _demoSession = false;
 
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     if (!_firebaseReady) {
@@ -71,6 +74,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   void _onUserChanged(_AuthUserChanged event, Emitter<AuthState> emit) {
+    if (_demoSession) return;
+
     if (event.user != null) {
       emit(
         state.copyWith(
@@ -107,7 +112,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         ),
       );
     } catch (error) {
-      emit(state.copyWith(isLoading: false, errorMessage: '$error'));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: _mapAuthError(error),
+        ),
+      );
     }
   }
 
@@ -130,7 +140,12 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         ),
       );
     } catch (error) {
-      emit(state.copyWith(isLoading: false, errorMessage: '$error'));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: _mapAuthError(error),
+        ),
+      );
     }
   }
 
@@ -154,7 +169,41 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         ),
       );
     } catch (error) {
-      emit(state.copyWith(isLoading: false, errorMessage: '$error'));
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: _mapAuthError(error),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onDevBypass(
+    AuthDevBypassRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (!EnvConfig.isDevelopment) return;
+
+    emit(state.copyWith(isLoading: true, errorMessage: null));
+    try {
+      _demoSession = true;
+      final user = await _repository.signInAsDemo();
+      emit(
+        state.copyWith(
+          status: AuthStatus.authenticated,
+          user: user,
+          isLoading: false,
+          errorMessage: null,
+        ),
+      );
+    } catch (error) {
+      _demoSession = false;
+      emit(
+        state.copyWith(
+          isLoading: false,
+          errorMessage: _mapAuthError(error),
+        ),
+      );
     }
   }
 
@@ -162,8 +211,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSignOutRequested event,
     Emitter<AuthState> emit,
   ) async {
+    _demoSession = false;
     await _signOut();
     emit(state.copyWith(status: AuthStatus.unauthenticated, user: null));
+  }
+
+  String _mapAuthError(Object error) {
+    final message = error.toString();
+    if (message.contains('CONFIGURATION_NOT_FOUND')) {
+      return 'Firebase Authentication is not set up yet. '
+          'Open Firebase Console → Authentication → Get started, '
+          'or tap "Continue as Demo" below (requires backend SKIP_AUTH=true).';
+    }
+    return message;
   }
 
   @override

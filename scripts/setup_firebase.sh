@@ -40,8 +40,12 @@ flutterfire configure \
   --yes 2>/dev/null || flutterfire configure
 
 echo ""
-echo "Step 3: Enable auth in Firebase Console"
-echo "  → Authentication → Sign-in method → Enable Google + Email/Password"
+echo "Step 3: INITIALIZE Firebase Authentication (required — one-time)"
+echo "  → https://console.firebase.google.com/project/airmatch-189d8/authentication"
+echo "  → Click 'Get started' if you see the welcome screen (auth is NOT set up yet)"
+echo "  → Sign-in method → Enable Email/Password (+ Google if using Google Sign-In)"
+echo "  → Project settings → Your apps → Android → re-download google-services.json"
+echo "     (oauth_client must not be empty after SHA + auth are configured)"
 echo ""
 echo "Step 4 (backend): Download service account JSON"
 echo "  → Project Settings → Service accounts → Generate new private key"

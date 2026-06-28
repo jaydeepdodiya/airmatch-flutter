@@ -1,6 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/error/failure_mapper.dart';
+import '../../../../core/error/result.dart';
+import '../../../../core/error/result_guard.dart';
 import '../../data/datasources/health_remote_datasource.dart';
 
 part 'home_event.dart';
@@ -27,21 +30,27 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   Future<void> _checkHealth(Emitter<HomeState> emit) async {
     emit(state.copyWith(apiStatus: ApiStatus.loading, errorMessage: null));
-    try {
+
+    final result = await runGuarded(() async {
       final data = await _healthDataSource.checkHealth();
-      emit(
-        state.copyWith(
-          apiStatus: ApiStatus.connected,
-          apiService: data['service'] as String? ?? 'airmatch-api',
-        ),
-      );
-    } catch (error) {
-      emit(
-        state.copyWith(
-          apiStatus: ApiStatus.error,
-          errorMessage: error.toString(),
-        ),
-      );
+      return data['service'] as String? ?? 'airmatch-api';
+    });
+
+    switch (result) {
+      case Success(:final value):
+        emit(
+          state.copyWith(
+            apiStatus: ApiStatus.connected,
+            apiService: value,
+          ),
+        );
+      case Failed(:final failure):
+        emit(
+          state.copyWith(
+            apiStatus: ApiStatus.error,
+            errorMessage: mapFailureToMessage(failure),
+          ),
+        );
     }
   }
 }

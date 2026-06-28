@@ -83,7 +83,54 @@ flutter run
 
 ```bash
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000
+# or
+./scripts/run_dev.sh
 ```
+
+## Environments (`APP_ENV` + `API_BASE_URL`)
+
+| Environment | Script | Notes |
+|-------------|--------|-------|
+| development | `./scripts/run_dev.sh` | Default localhost API |
+| staging | `API_BASE_URL=https://... ./scripts/run_staging.sh` | Pre-prod smoke test |
+| production | `API_BASE_URL=https://... ./scripts/run_prod.sh` | Validates remote API (no localhost) |
+
+Cursor/VS Code launch configs: `.vscode/launch.json`
+
+### Release builds
+
+```bash
+# Android APK
+API_BASE_URL=https://YOUR-API.onrender.com ./scripts/build_android_release.sh
+
+# iOS (then Archive in Xcode)
+API_BASE_URL=https://YOUR-API.onrender.com ./scripts/build_ios_release.sh
+```
+
+Production builds call `ApiConfig.validate()` — they **fail fast** if `API_BASE_URL` still points at localhost.
+
+## Store assets checklist
+
+Before submitting to App Store / Play Store:
+
+| Asset | Spec |
+|-------|------|
+| App icon | 1024×1024 PNG (no alpha for iOS) |
+| Android feature graphic | 1024×500 |
+| Screenshots | Phone: min 2 per platform (login, home/trips, matches, chat) |
+| Privacy policy URL | Required for apps with auth + location |
+| Short description | ~80 chars — airport ride-share matching |
+| Firebase | Production `google-services.json` / `GoogleService-Info.plist` from same project |
+
+## Release PR (development → main)
+
+```bash
+git checkout development && git pull
+flutter test && flutter analyze lib
+gh pr create --base main --head development --title "Release: v1.0.0"
+```
+
+CI: `.github/workflows/ci.yml` runs `flutter test` + `flutter analyze lib` on every PR.
 
 ## Git workflow
 

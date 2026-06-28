@@ -1,3 +1,4 @@
+import '../../../../core/error/result.dart';
 import '../entities/trip.dart';
 import '../repositories/trip_repository.dart';
 
@@ -6,7 +7,7 @@ class CreateTrip {
 
   final TripRepository _repository;
 
-  Future<Trip> call({
+  Future<Result<Trip>> call({
     required String airportIata,
     String? terminal,
     required DateTime arrivalAt,

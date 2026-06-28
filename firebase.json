@@ -1,1 +1,39 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"airmatch-189d8","appId":"1:208687623217:android:59daef144af60c2a9eb910","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"airmatch-189d8","appId":"1:208687623217:ios:aa0b04527f0b564a9eb910","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"airmatch-189d8","configurations":{"android":"1:208687623217:android:59daef144af60c2a9eb910","ios":"1:208687623217:ios:aa0b04527f0b564a9eb910"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "airmatch-189d8",
+          "appId": "1:208687623217:android:59daef144af60c2a9eb910",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "airmatch-189d8",
+          "appId": "1:208687623217:ios:aa0b04527f0b564a9eb910",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "airmatch-189d8",
+          "configurations": {
+            "android": "1:208687623217:android:59daef144af60c2a9eb910",
+            "ios": "1:208687623217:ios:aa0b04527f0b564a9eb910"
+          }
+        }
+      }
+    }
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "ui": {
+      "enabled": true,
+      "port": 4000
+    }
+  }
+}

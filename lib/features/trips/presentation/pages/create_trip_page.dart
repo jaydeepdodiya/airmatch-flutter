@@ -1,10 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/utils/validators.dart';
+import '../../../../core/widgets/app_button.dart';
+import '../../../../core/widgets/app_text_field.dart';
+import '../../../map/domain/entities/selected_destination.dart';
+import '../../../map/presentation/pages/destination_picker_page.dart';
 import '../bloc/trip_bloc.dart';
 
 class CreateTripPage extends StatefulWidget {
   const CreateTripPage({super.key});
+
+  static Future<bool?> open(BuildContext context) {
+    return Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: context.read<TripBloc>(),
+          child: const CreateTripPage(),
+        ),
+      ),
+    );
+  }
 
   @override
   State<CreateTripPage> createState() => _CreateTripPageState();
@@ -14,11 +33,11 @@ class _CreateTripPageState extends State<CreateTripPage> {
   final _formKey = GlobalKey<FormState>();
   final _airportController = TextEditingController(text: 'SFO');
   final _terminalController = TextEditingController(text: '2');
-  final _destinationController = TextEditingController(
-    text: 'Downtown San Francisco',
+  SelectedDestination? _destination = const SelectedDestination(
+    label: 'Downtown San Francisco',
+    lat: 37.7749,
+    lng: -122.4194,
   );
-  final _latController = TextEditingController(text: '37.7749');
-  final _lngController = TextEditingController(text: '-122.4194');
 
   int _partySize = 1;
   String _luggage = 'carry_on';
@@ -29,10 +48,17 @@ class _CreateTripPageState extends State<CreateTripPage> {
   void dispose() {
     _airportController.dispose();
     _terminalController.dispose();
-    _destinationController.dispose();
-    _latController.dispose();
-    _lngController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickDestination() async {
+    final result = await Navigator.of(context).push<SelectedDestination>(
+      DestinationPickerPage.route(initial: _destination),
+    );
+
+    if (result != null) {
+      setState(() => _destination = result);
+    }
   }
 
   Future<void> _pickArrival() async {
@@ -63,26 +89,33 @@ class _CreateTripPageState extends State<CreateTripPage> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
+    final destination = _destination;
+    if (destination == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.tapToPickDestination)),
+      );
+      return;
+    }
 
     context.read<TripBloc>().add(
-      TripCreateSubmitted(
-        airportIata: _airportController.text.trim().toUpperCase(),
-        terminal: _terminalController.text.trim(),
-        arrivalAt: _arrivalAt.toUtc(),
-        destinationLabel: _destinationController.text.trim(),
-        destinationLat: double.parse(_latController.text.trim()),
-        destinationLng: double.parse(_lngController.text.trim()),
-        partySize: _partySize,
-        luggage: _luggage,
-        vehiclePref: _vehiclePref,
-      ),
-    );
+          TripCreateSubmitted(
+            airportIata: _airportController.text.trim().toUpperCase(),
+            terminal: _terminalController.text.trim(),
+            arrivalAt: _arrivalAt.toUtc(),
+            destinationLabel: destination.label,
+            destinationLat: destination.lat,
+            destinationLng: destination.lng,
+            partySize: _partySize,
+            luggage: _luggage,
+            vehiclePref: _vehiclePref,
+          ),
+        );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Trip')),
+      appBar: AppBar(title: const Text(AppStrings.createTrip)),
       body: BlocListener<TripBloc, TripState>(
         listenWhen: (prev, curr) => prev.isSubmitting != curr.isSubmitting,
         listener: (context, state) {
@@ -98,99 +131,103 @@ class _CreateTripPageState extends State<CreateTripPage> {
         child: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(AppDimensions.paddingMd),
             children: [
-              TextFormField(
+              AppTextField(
                 controller: _airportController,
-                decoration: const InputDecoration(labelText: 'Airport (IATA)'),
-                validator: (v) =>
-                    v == null || v.trim().length != 3 ? 'Use 3-letter code' : null,
+                label: AppStrings.airportIata,
+                validator: Validators.airportIata,
               ),
-              const SizedBox(height: 12),
-              TextFormField(
+              const SizedBox(height: AppDimensions.paddingSm),
+              AppTextField(
                 controller: _terminalController,
-                decoration: const InputDecoration(labelText: 'Terminal'),
+                label: AppStrings.terminal,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppDimensions.paddingSm),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Arrival time'),
-                subtitle: Text(_arrivalAt.toLocal().toString()),
+                title: const Text(AppStrings.arrivalTime),
+                subtitle: Text(DateFormatter.full(_arrivalAt)),
                 trailing: IconButton(
                   onPressed: _pickArrival,
                   icon: const Icon(Icons.calendar_today),
                 ),
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _destinationController,
-                decoration: const InputDecoration(labelText: 'Destination'),
-                validator: (v) =>
-                    v == null || v.trim().isEmpty ? 'Required' : null,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _latController,
-                      decoration: const InputDecoration(labelText: 'Latitude'),
-                      keyboardType: TextInputType.number,
+              const SizedBox(height: AppDimensions.paddingSm),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.map_outlined),
+                  title: const Text(AppStrings.destination),
+                  subtitle: Text(
+                    _destination?.label ?? AppStrings.tapToPickDestination,
+                  ),
+                  trailing: TextButton(
+                    onPressed: _pickDestination,
+                    child: Text(
+                      _destination == null
+                          ? AppStrings.pickDestination
+                          : AppStrings.changeDestination,
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _lngController,
-                      decoration: const InputDecoration(labelText: 'Longitude'),
-                      keyboardType: TextInputType.number,
-                    ),
-                  ),
-                ],
+                  onTap: _pickDestination,
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppDimensions.paddingSm),
               DropdownButtonFormField<int>(
                 initialValue: _partySize,
-                decoration: const InputDecoration(labelText: 'Party size'),
+                decoration: const InputDecoration(labelText: AppStrings.partySize),
                 items: List.generate(
                   6,
-                  (i) => DropdownMenuItem(value: i + 1, child: Text('${i + 1}')),
+                  (i) => DropdownMenuItem(
+                    value: i + 1,
+                    child: Text('${i + 1}'),
+                  ),
                 ),
                 onChanged: (v) => setState(() => _partySize = v ?? 1),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppDimensions.paddingSm),
               DropdownButtonFormField<String>(
                 initialValue: _luggage,
-                decoration: const InputDecoration(labelText: 'Luggage'),
+                decoration: const InputDecoration(labelText: AppStrings.luggage),
                 items: const [
-                  DropdownMenuItem(value: 'carry_on', child: Text('Carry-on')),
-                  DropdownMenuItem(value: 'checked', child: Text('Checked')),
+                  DropdownMenuItem(
+                    value: 'carry_on',
+                    child: Text(AppStrings.carryOn),
+                  ),
+                  DropdownMenuItem(
+                    value: 'checked',
+                    child: Text(AppStrings.checked),
+                  ),
                 ],
                 onChanged: (v) => setState(() => _luggage = v ?? 'carry_on'),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppDimensions.paddingSm),
               DropdownButtonFormField<String>(
                 initialValue: _vehiclePref,
-                decoration: const InputDecoration(labelText: 'Vehicle'),
+                decoration: const InputDecoration(labelText: AppStrings.vehicle),
                 items: const [
-                  DropdownMenuItem(value: 'economy', child: Text('Economy')),
-                  DropdownMenuItem(value: 'xl', child: Text('XL')),
-                  DropdownMenuItem(value: 'premium', child: Text('Premium')),
+                  DropdownMenuItem(
+                    value: 'economy',
+                    child: Text(AppStrings.economy),
+                  ),
+                  DropdownMenuItem(
+                    value: 'xl',
+                    child: Text(AppStrings.xl),
+                  ),
+                  DropdownMenuItem(
+                    value: 'premium',
+                    child: Text(AppStrings.premium),
+                  ),
                 ],
                 onChanged: (v) => setState(() => _vehiclePref = v ?? 'economy'),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppDimensions.paddingLg),
               BlocBuilder<TripBloc, TripState>(
                 builder: (context, state) {
-                  return FilledButton(
+                  return AppButton(
+                    label: AppStrings.publishTrip,
+                    isLoading: state.isSubmitting,
                     onPressed: state.isSubmitting ? null : _submit,
-                    child: state.isSubmitting
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Publish Trip'),
                   );
                 },
               ),

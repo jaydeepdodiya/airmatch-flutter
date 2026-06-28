@@ -32,8 +32,14 @@ class DioClient {
 
   Dio get dio => _dio;
 
-  Future<Map<String, dynamic>> get(String path) async {
-    final response = await _dio.get<Map<String, dynamic>>(path);
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      path,
+      queryParameters: queryParameters,
+    );
     return response.data ?? {};
   }
 

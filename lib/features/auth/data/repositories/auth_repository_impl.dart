@@ -1,4 +1,5 @@
 import '../../domain/entities/auth_user.dart';
+import '../../domain/entities/demo_auth.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../datasources/auth_remote_datasource.dart';
 
@@ -57,5 +58,12 @@ class AuthRepositoryImpl implements AuthRepository {
     if (user != null) {
       await _remote.syncProfileToBackend(user);
     }
+  }
+
+  @override
+  Future<AuthUser> signInAsDemo() async {
+    const user = DemoAuth.user;
+    await _remote.syncProfileToBackend(user);
+    return user;
   }
 }

@@ -1,10 +1,12 @@
+import '../../../../core/error/result.dart';
 import '../entities/match_result.dart';
 import '../entities/trip.dart';
+import '../entities/trip_page.dart';
 
 abstract class TripRepository {
-  Future<List<Trip>> getTrips();
+  Future<Result<TripPage>> getTrips({int page = 1, int limit = 20});
 
-  Future<Trip> createTrip({
+  Future<Result<Trip>> createTrip({
     required String airportIata,
     String? terminal,
     required DateTime arrivalAt,
@@ -16,5 +18,5 @@ abstract class TripRepository {
     required String vehiclePref,
   });
 
-  Future<List<MatchResult>> getMatches(String tripId);
+  Future<Result<List<MatchResult>>> getMatches(String tripId);
 }

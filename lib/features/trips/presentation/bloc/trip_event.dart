@@ -11,6 +11,10 @@ final class TripListRequested extends TripEvent {
   const TripListRequested();
 }
 
+final class TripLoadMoreRequested extends TripEvent {
+  const TripLoadMoreRequested();
+}
+
 final class TripCreateSubmitted extends TripEvent {
   const TripCreateSubmitted({
     required this.airportIata,

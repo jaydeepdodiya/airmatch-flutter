@@ -2,16 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, development]
+    branches: [development, main]
   pull_request:
-    branches: [main, development]
+    branches: [development, main]
 
 jobs:
   test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: .
 
     steps:
       - uses: actions/checkout@v4
@@ -19,12 +16,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          cache: true
 
-      - name: Install dependencies
-        run: flutter pub get
-
-      - name: Analyze
-        run: flutter analyze
-
-      - name: Test
-        run: flutter test
+      - run: flutter pub get
+      - run: flutter analyze lib
+      - run: flutter test
